@@ -1,0 +1,75 @@
+import CyclePacked
+
+/- Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+   Rotation data adapted from AlbertYe2, Open Math Agents PR 185788.
+   The proof checks the modified vertex tables and the face labels.
+   The repository includes the Apache License, Version 2.0. -/
+
+namespace Cycle15
+
+open Equiv Function
+
+def table : Fin 15 → Fin 15 → Fin 15 := packedTable (Array.mk [0xe00b00400700800200500600c00300a00900d001000, 0xc00800600d00500700a00300400900b00e002001000, 0x500000800400e00b00600c00a00d007003002001009, 0x100600900800d00000c00a00b00e004003002007005, 0x800a00700100000e00d00200900500400300b00600c, 0x300200700900c00100b00d00600500400000e00a008, 0xb00900000300200400e00700600500100d00800c00a, 0xa00500200e00300d00800700600c00000100400900b, 0x600400300500100900800700200000e00b00c00d00a, 0x400700e00200a00900800100d00b00600c000005003, 0x200300500b00a00900000e00c00100d007006008004, 0x700100c00b00a00500300000e00800200600900400d, 0x900d00c00b00400300200500100a00000800700e006, 0xe00d00c00000400600100900300700800a00500b002, 0xe00d00100600700c00400b00800200900500a003000])
+def inverse : Fin 15 → Fin 15 → Fin 15 := packedTable (Array.mk [0xe00200600d00400300a00b00700800c005009001000, 0x300b00e00400800500d00900c00a006007002001000, 0xa00500700900600000c00400800e00b00300200100d, 0x500a00800600700c00b00100d00000400300200e009, 0x900800000200d00600e00c00100500400300700b00a, 0x200700a00800100b00000c00600500400e00d009003, 0x800300100e00000d00200700600500900b00a00400c, 0xb00900500000e00100800700600d00200a00c003004, 0x400100200300000900800700e00b00d00c00600a005, 0xc00600300500a00900800d00400100e00000b007002, 0x700400600b00a00900100300200c00000d00e005008, 0x600000c00b00a00200500e00300900100800400d007, 0x100d00c00b00500e00300200000700a009008006004, 0xe00d00c00100300700400500900200a00600000800b, 0xe00d00900700200400600a00b00300800100500c000])
+def distances : Fin 15 → Fin 15 → ℕ := lookupCell (Array.mk [0x100500200700b00800300400900600a000000000, 0x100600200500800a00700b003009004000000000000, 0x600800200b00500a003001004007000000000000009, 0x100500900700400a00800300600000000000000200b, 0x200400700a00500100300800000000000000900b006, 0x300100b00700a008006000000000000004002009005, 0x100400800200a00500000000000000600300b007009, 0x800100300700900000000000000200500a00400b006, 0x400200700900000000000000500a00300800600100b, 0x500800400000000000000900700b00600300100a002, 0x900600000000000000300800b00100500700a002004, 0x900000000000000400600a00800500200700300100b, 0x700100300500a00600800200400b009, 0xb00700400900300500200800600100a000, 0xb00600400a008005007002009001003000000])
+def root (v : Fin 15) : Fin 15 := ⟨(v.val+2)%15,by omega⟩
+
+theorem inv : ∀ v u, inverse v (table v u)=u := by decide +kernel
+theorem injective : ∀ v, Function.Injective (table v) := table_inj_via_inverse table inverse inv
+
+noncomputable def rotation := tableRotation table injective
+
+theorem fixNonedges : ∀ v u, ¬ cycleCoEdge v u → table v u=u := by decide +kernel
+theorem visitAllNeighbors : ∀ v u, cycleCoEdge v u → (table v)^[distances v u] (root v)=u := by decide +kernel
+theorem rotation_ok : cycleCoRotation 15 rotation :=
+  table_rotation_from_root table injective fixNonedges root distances visitAllNeighbors
+
+def faceCodeTable (i j : Fin 15) : Fin 59 :=
+  ⟨lookupCell (Array.mk [0xb00a009008007006005004003002001000000000, 0x1701601501401301201101000f00e00d00c000000000, 0x2102001f01e01d00001c01b01a01901800000000000b, 0x2902802702602502402300c022001000000000017007, 0x2e02d00201802c02b02a00400d00000000001b014008, 0x1903303203100e03000302f000000000029020012001, 0x3602200f03500403401a00000000002b02601d00d00a, 0x3903802f00503701000000000003301b02501f00c004, 0x2a01101c02300600000000003603102d02701a013003, 0x3a03402403000000000003802b01202e00701e010000, 0x3702c00400000000001302501d03200802802100e006, 0x3500900000000001e031039026030014023018016005, 0x1500000000003203a02701f00a02f00402401c00f002, 0x1602803802d03303402002c02200b011009, 0x3a03902102e03603703502902a017019015000]) i j % 59,by omega⟩
+def faceWalkTable : Fin 15 → Fin 15 → ℕ := lookupCell (Array.mk [0x0, 0x0, 0x1000000000000000000000000002, 0x1000001000000000002002, 0x1001000000000004001000000000002002002, 0x1000000000001000001000000000000002002002002, 0x1001000001000001000000000002002002002002, 0x1001000001000000000002001002002002005, 0x1001001001001000000000002002002002002002002, 0x1001001000000000002001001002001002002002, 0x1001002000000000001001001002001002002002002, 0x1001000000000001001002001002001002002002002, 0x1000000000001002001001001002003002002002002, 0x1001001001001002001002002001002002, 0x1001001001001002002001002001002002000])
+def faceRepTable : Fin 59 → Fin 15 × Fin 15 := ![(0,2), (0,3), (0,4), (0,5), (0,6), (0,7), (0,8), (0,9), (0,10), (0,11), (0,12), (0,13), (1,3), (1,4), (1,5), (1,6), (1,7), (1,8), (1,9), (1,10), (1,11), (1,12), (1,13), (1,14), (2,4), (2,5), (2,6), (2,7), (2,8), (2,10), (2,11), (2,12), (2,13), (2,14), (3,6), (3,8), (3,9), (3,10), (3,11), (3,12), (3,13), (3,14), (4,8), (4,9), (4,10), (4,13), (4,14), (5,7), (5,9), (5,11), (5,12), (5,13), (6,9), (6,11), (6,14), (7,10), (7,13), (7,14), (9,14)]
+def faceCode (d : cycleCoArc 15) := faceCodeTable d.val.1 d.val.2
+def faceWalk (d : cycleCoArc 15) := faceWalkTable d.val.1 d.val.2
+def faceRep (i : Fin 59) : cycleCoArc 15 :=
+  ⟨faceRepTable i, (show ∀ a, cycleCoEdge (faceRepTable a).1 (faceRepTable a).2 by decide +kernel) i⟩
+
+def walkStep (d : Fin 15 × Fin 15) : Fin 15 × Fin 15 :=
+  (d.2,table d.2 d.1)
+
+theorem walkStep_equiv (d : cycleCoArc 15) :
+    (faceStep rotation rotation_ok d).val = walkStep d.val := rfl
+
+theorem walkStep_power (k : ℕ) (d : cycleCoArc 15) :
+    (((faceStep rotation rotation_ok)^k) d).val = (walkStep^[k]) d.val := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [pow_succ', Perm.mul_apply,walkStep_equiv,ih,Function.iterate_succ_apply']
+
+theorem faceCount :
+    Nat.card (Quot (fun d e : cycleCoArc 15 => e.val=(d.val.2,rotation d.val.2 d.val.1))) = 59 := by
+  apply faceWalk_card rotation_ok faceCode faceRep faceWalk
+  · intro d
+    exact (show ∀ u v, cycleCoEdge u v → faceCodeTable v (table v u)=faceCodeTable u v by decide +kernel) _ _ d.property
+  · decide +kernel
+  · intro d
+    apply Subtype.ext
+    rw [walkStep_power]
+    exact (show ∀ u v, cycleCoEdge u v →
+      (walkStep^[faceWalkTable u v]) (faceRepTable (faceCodeTable u v))=(u,v) by decide +kernel) _ _ d.property
+
+theorem realizes : cycleCoRealizes 15 9 := by
+  refine ⟨rotation,rotation_ok,?_⟩
+  unfold cycleCoFaces
+  rw [faceCount,cycle_no_isolated (by omega),connected_cycleCo (by omega),cycle_arc_card (by omega)]
+  norm_num
+
+theorem minimum : cycleCoMinimum 15 9 := by
+  refine ⟨realizes,?_⟩
+  intro j hj
+  have h := cycle_euler_lower (by decide) hj
+  have he : cycleCoEuler 15 = 9 := by unfold cycleCoEuler; rw [Int.ceil_eq_iff]; norm_num
+  rw [he] at h
+  exact_mod_cast h
+
+end Cycle15
